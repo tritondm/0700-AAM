@@ -43,6 +43,10 @@ namespace kick_ui
         pads->OnButtonClicked = [&]( int Index ) { //software padbutton pressed
             pads->setHighlight( Index, ui::Theme::padButtonColour( 3 ) );
             ui::fileUtils::setHighlightLED( Index - pads->getBankOffset() );
+
+            // One tap fills an empty pad with the selected sample. A pad that is in use needs a double tap, so nothing is lost by accident.
+            if( fileList.getSelectedIndex() > 0 && pads->getRow1Text( Index ).isEmpty() )
+                assignSampleIntoPad( Index );
         };
 
         pads->OnDoubleClicked = [&]( int Index ) {
@@ -89,7 +93,10 @@ namespace kick_ui
 
     void AssignSampleContent::assignSampleIntoPad( int padIndex )
     {
-        mt::MTProgramType programType = ae.getSelectedProgramData()->type;
+        auto* const programData = ae.getSelectedProgramData();
+        if( !programData )
+            return;
+        mt::MTProgramType programType = programData->type;
 
         if( programType == mt::MTProgramType::Drum || programType == mt::MTProgramType::Clip || programType == mt::MTProgramType::Keygroup )
         {
