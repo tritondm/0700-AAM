@@ -170,7 +170,17 @@ namespace kick_ui
                 if( !ae.getNumSequences() )
                     ae.createSequence();
 
-                ae.createTrack( ae.getSelectedSequence() );
+                const auto sequence = ae.getSelectedSequence();
+                const auto track    = ae.createTrack( sequence );
+
+                // A track without a program plays nothing. Give it the selected program, unless another track already uses that one.
+                auto* const program = ae.getProgram( ae.getSelectedProgram() );
+                bool        inUse   = false;
+                for( int i = 0; i < ae.getNumTracks( sequence ); ++i )
+                    inUse = inUse || ( ae.getProgramForTrack( sequence, i ) == program );
+                if( track >= 0 && program && !inUse )
+                    ae.setProgramToTrack( ae.getSelectedProgram(), sequence, track );
+
                 mt::utils::makeHidden( trackoptions );
             }
             else if( tabButtons[2].getToggleState() )
@@ -182,7 +192,22 @@ namespace kick_ui
                     "CREATE PROGRAM", addProgramDialog.get(), [this]( int R ) {
                         if( R == UI::APPLY )
                         {
-                            ae.createProgram( addProgramDialog->selectedProgram );
+                            const auto program = ae.createProgram( addProgramDialog->selectedProgram );
+
+                            // The first program brings its own track.
+                            if( !ae.getNumSequences() )
+                                ae.createSequence();
+                            const auto sequence = ae.getSelectedSequence();
+                            if( program >= 0 && !ae.getNumTracks( sequence ) )
+                                ae.createTrack( sequence );
+
+                            // Connect the new program to the selected track, or else to the newest track that has no program yet.
+                            // Never replace a program that a track already has.
+                            auto track = ae.getSelectedTrack();
+                            if( ae.getProgramForTrack( sequence, track ) )
+                                for( track = ae.getNumTracks( sequence ) - 1; track >= 0 && ae.getProgramForTrack( sequence, track ); --track ) {}
+                            if( program >= 0 && track >= 0 )
+                                ae.setProgramToTrack( program, sequence, track );
                             mt::utils::makeHidden( prgOptions );
                         }
                         refreshDeleteButton();
