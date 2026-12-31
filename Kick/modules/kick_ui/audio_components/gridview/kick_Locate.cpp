@@ -211,6 +211,7 @@ namespace mt::ac
         void              buttonClicked( juce::Button* ) override;
         void              close();
         void              updateList();
+        void              updateProgram( int Track );
         MTAudioInterface& ae{ getAudioInterface() };
 
         std::vector<juce::String> seqList{};
@@ -246,6 +247,9 @@ namespace mt::ac
             ae.setSelectedSequence( seq.getSelectedIndex() );
             ae.setSelectedTrack( track.getSelectedIndex() );
             ae.setSelectedProgram( prog.getSelectedIndex() );
+            // The status bar shows the program of the track, so choosing one here has to connect it to the track.
+            if( prog.getSelectedIndex() >= 0 )
+                ae.setProgramToTrack( prog.getSelectedIndex(), seq.getSelectedIndex(), track.getSelectedIndex() );
             close();
         };
         cancelBtn.onClick = [&]() {
@@ -256,6 +260,12 @@ namespace mt::ac
 
         seq.onSelectionChanged = [&]( int row, const juce::String& ) {
             ae.setSelectedSequence( row );
+            trackList = ae.getTrackList( row );
+            track.setListOptions( trackList, ae.getSelectedTrack() );
+            updateProgram( ae.getSelectedTrack() );
+        };
+        track.onSelectionChanged = [&]( int row, const juce::String& ) {
+            updateProgram( row );
         };
         updateList();
 
@@ -298,7 +308,14 @@ namespace mt::ac
         track.setListOptions( trackList, ae.getSelectedTrack() );
 
         prog.setNumColumns( ae.getNumSequences() );
-        prog.setListOptions( progList, ae.getSelectedProgram() );
+        updateProgram( ae.getSelectedTrack() );
+    }
+
+    void LocateSTPDialog::updateProgram( int Track )
+    {
+        // Offer the program that the track already has, so that Apply does not change it unless the user picks another one.
+        const auto* trackProgram = ae.getProgramDataForTrack( ae.getSelectedSequence(), Track );
+        prog.setListOptions( progList, trackProgram ? ae.getProgramIndexByName( trackProgram->name.get() ) : ae.getSelectedProgram() );
     }
 
     void LocateSTPDialog::buttonClicked( juce::Button* ) {}
