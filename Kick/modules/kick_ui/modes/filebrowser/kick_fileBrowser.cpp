@@ -1029,7 +1029,7 @@ namespace ui
             top.renameBtn.setToggleState( false, juce::dontSendNotification );
             selectBtnOnClick();
             bottom.allButton.setToggleState( true, juce::dontSendNotification );
-            statusBar.setBoxInfo( "Box Info" );
+            statusBar.setBoxInfo( "" );
         }
     }
 

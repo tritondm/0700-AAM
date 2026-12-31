@@ -47,6 +47,7 @@ namespace kick_ui
             // One tap fills an empty pad with the selected sample. A pad that is in use needs a double tap, so nothing is lost by accident.
             if( fileList.getSelectedIndex() > 0 && pads->getRow1Text( Index ).isEmpty() )
                 assignSampleIntoPad( Index );
+            showHint();
         };
 
         pads->OnDoubleClicked = [&]( int Index ) {
@@ -74,6 +75,7 @@ namespace kick_ui
                 audition( juce::File( ae.getProjectDir().getSiblingFile( Name ).getFullPathName() ) );
             else
                 ae.stopPreview();
+            showHint();
         };
     }
 
@@ -89,6 +91,23 @@ namespace kick_ui
         }
 
         return juce::File(); // Return an empty file if not found
+    }
+
+    void AssignSampleContent::showHint()
+    {
+        const auto pad   = pads->getHighlightedPad();
+        const bool inUse = pad >= 0 && pads->getRow1Text( pad ).isNotEmpty();
+
+        juce::String hint;
+        if( !ae.getSelectedProgramData() )
+            hint = "No program yet: add one in the Program tab";
+        else if( files.size() < 2 )
+            hint = "No samples yet: open the folder to load some";
+        else if( fileList.getSelectedIndex() <= 0 )
+            hint = inUse ? "Double-tap a pad to clear it" : "Select a sample on the left";
+        else
+            hint = inUse ? "Double-tap a pad to replace its sample" : "Tap an empty pad to assign the sample";
+        AppStatusbar::Instance().setBoxInfo( hint );
     }
 
     void AssignSampleContent::assignSampleIntoPad( int padIndex )
@@ -128,6 +147,7 @@ namespace kick_ui
                 juce::MessageManager::callAsync( [this, padIndex] {
                     refresh();
                     pads->setHighlight( padIndex, ui::Theme::padButtonColour( 3 ) );
+                    showHint();
                 } );
             }
         }
@@ -161,9 +181,13 @@ namespace kick_ui
             refresh();
             refreshLEDs();
             ui::fileUtils::lastPressedPad = -1;
+            showHint();
         }
         else
+        {
             ae.stopPreview();
+            AppStatusbar::Instance().setBoxInfo( "" );
+        }
 
         for( auto& it : getChildren() )
             it->setVisible( visible );

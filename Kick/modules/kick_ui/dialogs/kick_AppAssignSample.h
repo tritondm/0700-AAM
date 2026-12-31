@@ -40,6 +40,7 @@ namespace kick_ui
         std::unique_ptr<ui::KickPadButtonGroupComponent> pads;
         std::vector<mt::MTISample*>                      samples;
         void                                             assignSampleIntoPad( int Index );
+        void                                             showHint();
         void                                             refreshLEDs();
 
     private:
